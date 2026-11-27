@@ -1,0 +1,12 @@
+[submodule "services/users-app"]
+	path = services/users-app
+	url = https://github.com/omar-mn/DevyOpsy-users-app.git
+[submodule "services/deploy"]
+	path = services/deploy
+	url = https://github.com/omar-mn/DevyOpsy-deploy.git
+[submodule "services/build-service"]
+	path = services/build-service
+	url = https://github.com/7ussen2del/build-service.git
+[submodule "services/application-service"]
+	path = services/application-service
+	url = https://github.com/yossef-fouad2/the-application-service.git
