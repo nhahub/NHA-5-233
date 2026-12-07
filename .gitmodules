@@ -1,12 +1,21 @@
-[submodule "services/users-app"]
-	path = services/users-app
-	url = https://github.com/omar-mn/DevyOpsy-users-app.git
-[submodule "services/deploy"]
-	path = services/deploy
-	url = https://github.com/omar-mn/DevyOpsy-deploy.git
-[submodule "services/build-service"]
-	path = services/build-service
+[submodule "app/build-service"]
+	path = app/build-service
 	url = https://github.com/7ussen2del/build-service.git
-[submodule "services/application-service"]
-	path = services/application-service
-	url = https://github.com/yossef-fouad2/the-application-service.git
+[submodule "app/auth-service"]
+	path = app/auth-service
+	url = https://github.com/7ussen2del/auth-service.git
+[submodule "app/deployment-service"]
+	path = app/deployment-service
+	url = https://github.com/7ussen2del/deployment-service.git
+[submodule "app/application-service"]
+	path = app/application-service
+	url = https://github.com/7ussen2del/application-service.git
+[submodule "app/DevyOpsy-frontend"]
+	path = app/DevyOpsy-frontend
+	url = https://github.com/7ussen2del/DevyOpsy-frontend.git
+[submodule "devops/DevyOpsy-Infra"]
+	path = devops/DevyOpsy-Infra
+	url = https://github.com/7ussen2del/DevyOpsy-Infra.git
+[submodule "devops/GitOps-Deploy"]
+	path = devops/GitOps-Deploy
+	url = https://github.com/7ussen2del/GitOps-Deploy.git
