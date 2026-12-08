@@ -1,0 +1,45 @@
+name: Application Service CI
+
+on:
+  push:
+    branches: [ develop, main ]
+
+permissions:
+  contents: read
+  id-token: write
+
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: application_service
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: application_service/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint --if-present
+
+      - name: Unit Tests
+        run: npm test --if-present
+  run-ci:
+    needs: lint-and-test
+    uses: 7ussen2del/GitOps-Deploy/.github/workflows/ci-template.yml@main
+    with:
+      service_name: "application-service"
+      image_repo: "application-service" 
+      aws_region: "us-east-1"
+      context: "application_service"
+      dockerfile: "Dockerfile"
+    secrets: inherit

@@ -1,0 +1,93 @@
+pipeline {
+    agent {
+        kubernetes {
+            yaml '''
+apiVersion: v1
+kind: Pod
+spec:
+  nodeSelector:
+    workload: build
+  tolerations:
+    - key: dedicated
+      operator: Equal
+      value: build
+      effect: NoSchedule
+  containers:
+    - name: kaniko
+      image: gcr.io/kaniko-project/executor:v1.23.2-debug
+      command: ["/busybox/cat"]
+      tty: true
+'''
+        }
+    }
+
+    parameters {
+        string(name: 'BUILD_ID', defaultValue: '')
+        string(name: 'REPO_URL', defaultValue: '')
+        string(name: 'COMMIT_SHA', defaultValue: '')
+        text(name: 'DOCKERFILE_B64', defaultValue: '')
+        string(name: 'IMAGE_REPOSITORY', defaultValue: '')
+        string(name: 'IMAGE_TAG', defaultValue: '')
+        string(name: 'CALLBACK_URL', defaultValue: '')
+    }
+
+    environment {
+        REGISTRY = credentials('dockerhub')
+        CALLBACK_TOKEN = credentials('build-callback-token')
+    }
+
+    stages {
+        stage('Checkout commit') {
+            steps {
+                sh 'git init -q .'
+                sh 'git remote add origin "$REPO_URL"'
+                sh 'git fetch --depth 1 origin "$COMMIT_SHA"'
+                sh 'git checkout -q "$COMMIT_SHA"'
+            }
+        }
+        stage('Write Dockerfile') {
+            steps {
+                sh 'echo "$DOCKERFILE_B64" | base64 -d > Dockerfile'
+            }
+        }
+        stage('Build and push') {
+            steps {
+                container(name: 'kaniko', shell: '/busybox/sh') {
+                    sh '''#!/busybox/sh
+                        set -e
+                        set +x
+                        AUTH=$(printf '%s:%s' "$REGISTRY_USR" "$REGISTRY_PSW" | base64 | tr -d '\\n')
+                        printf '{"auths":{"https://index.docker.io/v1/":{"auth":"%s"}}}' "$AUTH" > /kaniko/.docker/config.json
+                        /kaniko/executor \
+                            --context "dir://$WORKSPACE" \
+                            --dockerfile "$WORKSPACE/Dockerfile" \
+                            --destination "$IMAGE_REPOSITORY:$IMAGE_TAG" \
+                            --digest-file "$WORKSPACE/digest.txt"
+                    '''
+                }
+            }
+        }
+        stage('Report success') {
+            steps {
+                sh '''
+                    printf '{"status":"success","image_digest":"%s"}' "$(cat digest.txt)" > result.json
+                    curl -sS --fail-with-body -X POST "$CALLBACK_URL" \
+                        -H "Authorization: Bearer $CALLBACK_TOKEN" \
+                        -H "Content-Type: application/json" \
+                        --data @result.json
+                '''
+            }
+        }
+    }
+
+    post {
+        failure {
+            sh '''
+                curl -sS -X POST "$CALLBACK_URL" \
+                    -H "Authorization: Bearer $CALLBACK_TOKEN" \
+                    -H "Content-Type: application/json" \
+                    -d '{"status":"failed","error_code":"BUILD_FAILED","error_message":"image build or push failed"}'
+            '''
+        }
+    }
+}
